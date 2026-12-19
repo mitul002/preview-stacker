@@ -269,7 +269,7 @@ view.onpointerdown=e=>{
 new ResizeObserver(()=>{if(mode&&!$('stage').hidden)fit(mode)}).observe(view);
 /* ---------- Share link (Supabase Storage, expires after 48 hours) ---------- */
 /* Admin: paste your Supabase Project URL and anon / publishable key between the quotes. */
-const SB_URL='', SB_KEY='';
+const SB_URL='https://ezbcogxysyaguepvaczw.supabase.co', SB_KEY='sb_publishable_Hx8NUtNRXki7tGw7vjTYvA_eklvf87e';
 const BUCKET='previews', EXPIRY=48*3600, dlg=$('dlg');
 const sbSay=t=>{$('sbmsg').textContent=t};
 const hdr=()=>SB_KEY.startsWith('eyJ')?{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}:{apikey:SB_KEY};
