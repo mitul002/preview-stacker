@@ -297,7 +297,11 @@ async function upload(){
     r=await fetch(SB_URL+'/storage/v1/object/sign/'+BUCKET+'/'+path,{method:'POST',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:EXPIRY})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.signedURL)throw new Error('Could not create the link: '+(j.message||r.status));
-    const link=SB_URL+'/storage/v1'+j.signedURL;
+    let link=SB_URL+'/storage/v1'+j.signedURL;
+    try{
+      const q=await fetch(SB_URL+'/rest/v1/rpc/create_short_link',{method:'POST',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({p_path:path})});
+      if(q.ok&&location.protocol.startsWith('http')){const code=await q.json();if(code)link=location.origin+location.pathname+'?s='+code}
+    }catch(e){}
     $('sbLink').value=link;$('sbLink').hidden=$('sbCopy').hidden=false;$('sbLink').select();
     try{await navigator.clipboard.writeText(link);sbSay('Link copied. It works for 48 hours.')}catch(e){sbSay('Link ready. It works for 48 hours. Press Copy link.')}
     sbClean();
@@ -306,6 +310,26 @@ async function upload(){
 $('share').onclick=()=>{dlg.showModal();upload()};
 $('sbClose').onclick=()=>dlg.close();
 $('sbCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('sbLink').value);sbSay('Link copied.')}catch(e){$('sbLink').select();sbSay('Press Ctrl + C to copy.')}};
+
+/* ---------- Opening a short link (?s=code) ---------- */
+(async()=>{
+  const code=new URLSearchParams(location.search).get('s');
+  if(!code)return;
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--text);font:16px Barlow,system-ui,sans-serif;text-align:center;padding:24px';
+  o.textContent='Opening…';document.body.append(o);
+  try{
+    if(!SB_URL||!SB_KEY)throw 0;
+    const h={...hdr(),'Content-Type':'application/json'};
+    const r=await fetch(SB_URL+'/rest/v1/rpc/get_short_link',{method:'POST',headers:h,body:JSON.stringify({p_code:code})});
+    const info=r.ok&&await r.json();
+    if(!info||!info.path)throw 0;
+    const g=await fetch(SB_URL+'/storage/v1/object/sign/'+BUCKET+'/'+info.path,{method:'POST',headers:h,body:JSON.stringify({expiresIn:Math.max(60,Math.min(info.seconds,3600))})});
+    const j=await g.json();
+    if(!g.ok||!j.signedURL)throw 0;
+    location.replace(SB_URL+'/storage/v1'+j.signedURL);
+  }catch(e){o.textContent='This link has expired or does not exist.'}
+})();
 </script>
 </body>
 </html>
